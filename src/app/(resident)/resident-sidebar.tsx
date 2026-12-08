@@ -6,7 +6,7 @@ import Link from "@/app/app-link";
 import { Icon } from "@/app/glyph";
 
 const explore = [["/", "Home", "home"], ["/items", "Browse items", "list"], ["/stations", "Police stations", "pin"], ["/about", "About FindIT", "shield"]] as const;
-const account = [["/my", "My reports", "archive"], ["/claims", "My claims", "key"]] as const;
+const account = [["/my", "My reports", "archive"], ["/claims", "My claims", "key"], ["/account", "Account settings", "shield"]] as const;
 
 // Desktop-only navigation. The mobile shell uses ResidentTabBar and the top bar instead.
 export default function ResidentSidebar({ signedIn, footer }: { signedIn: boolean; footer: ReactNode }) {

@@ -18,7 +18,7 @@ export default async function ResidentLayout({ children }: { children: React.Rea
       <div className="resident-column">
         <header className="app-topbar">
           <Link href="/" className="brand"><span className="brand-icon"><Icon name="mark"/></span><span className="brand-name">Find<span>IT</span></span></Link>
-          {user ? <form action={signOut}><button className="button secondary header-action">Sign out</button></form> : <Link href="/auth" className="button secondary header-action">Sign in</Link>}
+          {user ? <Link href="/account" className="button secondary header-action">Account</Link> : <Link href="/auth" className="button secondary header-action">Sign in</Link>}
         </header>
         <main id="main" className="site-width site-main">{children}</main>
         <footer className="site-width site-footer">
