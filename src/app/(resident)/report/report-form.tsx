@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { colorHex, colorPresets } from "@/lib/colors";
 import { itemCategories, type Report } from "@/lib/reports";
@@ -29,12 +30,14 @@ export default function ReportForm({ kind, report, stations, initialStationId, g
     event.preventDefault();
     const form = new FormData(event.currentTarget); setErrors({});
     const chosen = guest ? null : form.get("photo");
-    if (chosen instanceof File && (chosen.size || chosen.name) && (chosen.size > 4 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(chosen.type))) {
+    if (chosen instanceof File && chosen.size && (chosen.size > 4 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(chosen.type))) {
       setErrors({ photo: "Choose a JPEG, PNG or WebP image, 4 MiB or smaller." }); return;
     }
+    // An untouched file input still sends an empty file; drop it so the photo stays optional.
+    if (chosen instanceof File && !chosen.size) form.delete("photo");
     setPending(true);
     try { setErrors((await (guest ? submitGuestReport(kind, form) : saveReport(kind, report?.id ?? null, form))).errors); }
-    catch { setErrors({ form: "Unable to save. Your entries are kept; check your connection and try again." }); }
+    catch (error) { unstable_rethrow(error); setErrors({ form: "Unable to save. Your entries are kept; check your connection and try again." }); }
     finally { setPending(false); }
   }
 

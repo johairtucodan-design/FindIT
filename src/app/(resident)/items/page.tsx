@@ -17,16 +17,34 @@ function listingsUrl(filters: Partial<Filters>) {
   return query.size ? `/items?${query}` : "/items";
 }
 
-async function Results({ filters }: { filters: Filters }) {
-  const { client, user } = await getViewer();
-  let query = client.from("public_items").select("*").order("occurred_at", { ascending: false }).limit(100);
+type Client = Awaited<ReturnType<typeof getViewer>>["client"];
+
+function matching(client: Client, filters: Filters, kind: string, head = false) {
+  let query = client.from("public_items").select("*", { count: "exact", head });
   if (filters.status) query = query.eq("status", filters.status);
-  if (filters.kind) query = query.eq("kind", filters.kind);
+  if (kind) query = query.eq("kind", kind);
+  // Dates are stored as midnight UTC of the day the item was lost or found, so both ends are inclusive.
+  if (filters.from) query = query.gte("occurred_at", `${filters.from}T00:00:00Z`);
+  if (filters.to) query = query.lte("occurred_at", `${filters.to}T23:59:59Z`);
   for (const [term, column] of [[filters.q,"title"],[filters.area,"location_text"],[filters.category,"category"]]) {
     const search = term.replace(/[%_\\]/g, "");
     if (search) query = query.ilike(column, `%${search}%`);
   }
-  const { data, error } = await query;
+  return query;
+}
+
+// Counts follow the current filters, not just the first 100 cards shown.
+async function Counts({ filters }: { filters: Filters }) {
+  const { client } = await getViewer();
+  const kinds = filters.kind ? [filters.kind] : ["lost", "found"];
+  const results = await Promise.all(kinds.map(kind => matching(client, filters, kind, true)));
+  if (results.some(result => result.error)) return null;
+  return <dl className="listing-counts" role="status">{kinds.map((kind, index) => <div key={kind}><dt>{kind === "lost" ? "Lost items" : "Found items"}</dt><dd>{results[index].count ?? 0}</dd></div>)}</dl>;
+}
+
+async function Results({ filters }: { filters: Filters }) {
+  const { client, user } = await getViewer();
+  const { data, error } = await matching(client, filters, filters.kind).order("occurred_at", { ascending: false }).limit(100);
   if (error) return <p className="error" role="alert">Listings couldn’t be loaded. <Link className="text-link" href="/items">Try again</Link>.</p>;
   if (!data?.length) return <section className="panel"><h2 className="font-bold text-xl">No matching listings</h2><p className="muted mt-2">Try a broader area or clear your filters.</p></section>;
   const reports = data as Report[];
@@ -50,7 +68,11 @@ async function Results({ filters }: { filters: Filters }) {
 export default async function Listings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const params = await searchParams;
   const value = (key: string) => typeof params[key] === "string" ? params[key].trim().slice(0, 120) : "";
-  const filters = { q: value("q"), category: value("category"), area: value("area"), status: value("status"), kind: value("kind") };
+  const filters = { q: value("q"), category: value("category"), area: value("area"), status: value("status"), kind: value("kind"), from: value("from"), to: value("to") };
+  for (const key of ["from", "to"] as const) {
+    const day = new Date(`${filters[key]}T00:00:00Z`);
+    if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== filters[key]) filters[key] = "";
+  }
   if (!statuses.includes(filters.status)) filters.status = "";
   if (!tabs.some(([kind]) => kind === filters.kind)) filters.kind = "";
   return <>
@@ -61,6 +83,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
         <ListingFilters key={`filters:${listingsUrl(filters)}`} filters={filters} statuses={statuses} clearUrl={listingsUrl({ kind: filters.kind })}/>
       </aside>
       <div className="browse-results">
+        <Suspense key={`counts:${listingsUrl(filters)}`}><Counts filters={filters}/></Suspense>
         <Suspense key={`results:${listingsUrl(filters)}`} fallback={<p className="panel muted" role="status">Loading listings…</p>}>
           <Results filters={filters}/>
         </Suspense>

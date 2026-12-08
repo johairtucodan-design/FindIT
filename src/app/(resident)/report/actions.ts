@@ -37,7 +37,7 @@ export async function saveReport(kind: string, id: string | null, form: FormData
   }
   let photoPath: string | undefined;
   const photo = form.get("photo");
-  if (photo instanceof File && (photo.size || photo.name)) {
+  if (photo instanceof File && photo.size > 0) {
     try { photoPath = await uploadReportPhoto(client.storage.from("item-photos"), user.id, photo); }
     catch (error) { return { errors: { photo: error instanceof Error ? error.message : "Photo could not be read." } }; }
   }

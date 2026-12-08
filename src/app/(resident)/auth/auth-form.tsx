@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import type { Portal } from "@/lib/staff";
 import { authenticate } from "./actions";
 
@@ -14,7 +15,8 @@ export default function AuthForm({ initialError, initialNext, portal }: { initia
     setPending(true);
     setMessage({});
     try { setMessage(await authenticate(new FormData(event.currentTarget))); }
-    catch { setMessage({ error: "Unable to connect. Your entries are kept; please try again." }); }
+    // A successful sign-in redirects by throwing; let Next handle that instead of showing an error.
+    catch (error) { unstable_rethrow(error); setMessage({ error: "Unable to connect. Your entries are kept; please try again." }); }
     finally { setPending(false); }
   }
   return (
