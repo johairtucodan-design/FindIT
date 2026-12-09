@@ -57,7 +57,7 @@ export default async function Home({searchParams}: {searchParams: Promise<{code?
       <div className="process-intro"><p className="eyebrow">FROM REPORT TO UPDATE</p><h2 id="process-title" className="page-title">A clear path, at every step.</h2><p>FindIT keeps the report and the handover separate, so everyone can see what has happened and what still needs to happen.</p><Link className="text-link" href="/about">How FindIT works <Icon name="arrow" size={16}/></Link></div>
       <ol className="process-list">
         <li><span>01</span><div><h3>Share the details</h3><p>Describe the item and where it was lost or found. Keep one-of-a-kind details private.</p></div></li>
-        <li><span>02</span><div><h3>Arrange a handover</h3><p>For found items, select an intended station and take the item there.</p><small>Found reports start as Pending Surrender.</small></div></li>
+        <li><span>02</span><div><h3>Arrange a handover</h3><p>For found items, select an intended station and take the item there.</p><small>Found reports start as Reported — Not Received.</small></div></li>
         <li><span>03</span><div><h3>Follow the status</h3><p>Station staff can record receipt after the item is handed over. Updates appear on the report.</p></div></li>
       </ol>
     </section>

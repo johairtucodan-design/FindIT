@@ -45,15 +45,26 @@ export default function ReportForm({ kind, report, stations, initialStationId, g
     return <div className="report-section-heading"><span>{number}</span><div><h2 id={id}>{title}</h2><p>{subtitle}</p></div></div>;
   }
 
+  function clearError(key: string) {
+    setErrors(current => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
+
   function chooseColor(value: string) {
-    setColor(value); setErrors(current => ({ ...current, color: "" }));
+    setColor(value); clearError("color");
   }
 
   function placePoint(next: Point) {
-    setPoint(next); setErrors(current => ({ ...current, location: "" }));
-    // Offer the closest station by default; the person can change it.
-    const closest = nearestStation(next, stations);
-    if (closest) setPreferredStation(closest.station.id);
+    setPoint(next); clearError("location");
+    // Offer the closest station by default when none is pre-selected.
+    if (!preferredStation) {
+      const closest = nearestStation(next, stations);
+      if (closest) setPreferredStation(closest.station.id);
+    }
   }
 
   return <div className="report-layout">
@@ -61,7 +72,7 @@ export default function ReportForm({ kind, report, stations, initialStationId, g
     <form onSubmit={submit} noValidate className="report-form">
       {guest && <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="honeypot"/>}
       {guest && <aside className="notice"><strong>Reporting as a guest.</strong><p className="mt-1">Station staff review guest reports before anything appears publicly. <Link className="text-link" href="/auth">Sign in</Link> to track reports and add a photo.</p></aside>}
-      {Object.keys(errors).length > 0 && <div className="error" role="alert"><strong>Please check your report.</strong>{errors.form && <p>{errors.form}</p>}<ul className="mt-2 list-inside list-disc">{Object.entries(errors).filter(([key, error]) => key !== "form" && error).map(([key, error]) => <li key={key}><a className="underline" href={`#${key}`}>{error}</a></li>)}</ul></div>}
+      {Object.values(errors).some(Boolean) && <div className="error" role="alert"><strong>Please check your report.</strong>{errors.form && <p>{errors.form}</p>}<ul className="mt-2 list-inside list-disc">{Object.entries(errors).filter(([key, error]) => key !== "form" && error).map(([key, error]) => <li key={key}><a className="underline" href={`#${key}`}>{error}</a></li>)}</ul></div>}
 
       <section className="report-section" aria-labelledby="item-heading">{heading("01", "Item", "What would someone notice first?", "item-heading")}<div className="report-fields">
         <label className="report-field" htmlFor="title"><span className="report-label">Item title <span aria-hidden="true">*</span></span><input id="title" name="title" required maxLength={120} placeholder="e.g. Black leather wallet" defaultValue={report?.title ?? ""} aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? "title-error" : undefined}/>{errors.title && <span id="title-error" className="field-error">{errors.title}</span>}</label>
@@ -81,7 +92,7 @@ export default function ReportForm({ kind, report, stations, initialStationId, g
 
       <section className="report-section" aria-labelledby="place-heading">{heading("02", kind === "found" ? "Where you found it" : "Where you lost it", "Pin the spot on the map.", "place-heading")}<div className="report-fields">
         {hasStations ? <div className={errors.location ? "pin-field-error" : undefined} id="location" aria-invalid={Boolean(errors.location)}>
-          <LocationPicker kind={kind} stations={kind === "found" ? stations : []} point={point} onPoint={placePoint} preferredId={preferredStation} onPreferred={id => { setPreferredStation(id); setErrors(current => ({ ...current, preferred_station_id: "" })); }}/>
+          <LocationPicker kind={kind} stations={kind === "found" ? stations : []} point={point} onPoint={placePoint} preferredId={preferredStation} onPreferred={id => { setPreferredStation(id); clearError("preferred_station_id"); }}/>
           {errors.location && <span className="field-error">{errors.location}</span>}
         </div> : <p className="notice">The station map is unavailable right now. Try again later.</p>}
         <input type="hidden" name="latitude" value={point?.latitude ?? ""}/>
@@ -92,9 +103,9 @@ export default function ReportForm({ kind, report, stations, initialStationId, g
         {errors.preferred_station_id && <span className="field-error">{errors.preferred_station_id}</span>}
       </div></section>
 
-      <details className="report-section report-optional-details" aria-labelledby="contact-heading" open={Boolean(errors.private_details || errors.photo || errors.contact_method)}><summary>{heading("03", "Contact", guest ? "Required for guest reports." : "Your account contact is added automatically.", "contact-heading")}</summary><div className="report-fields">{guest ? <label className="report-field" htmlFor="contact_method"><span className="report-label">Contact email or phone <span aria-hidden="true">*</span></span><span className="report-hint">Station staff use this only to reach you about this report. It is never shown publicly.</span><input id="contact_method" name="contact_method" required maxLength={250} placeholder="you@example.com or 09xx xxx xxxx" defaultValue={report?.contact_method ?? ""} aria-invalid={Boolean(errors.contact_method)}/>{errors.contact_method && <span className="field-error">{errors.contact_method}</span>}</label> : <p className="account-contact">We’ll use your account phone number when available, otherwise your sign-in email. It stays private and is visible only to you and authorized station staff.</p>}<label className="report-field" htmlFor="private_details"><span className="report-label">Private identifying details <span className="optional">Optional</span></span><span className="report-hint">Only you, officers and admins can read this. Do not add passwords or identity documents.</span><textarea id="private_details" name="private_details" maxLength={3000} rows={3} placeholder="Details that can help verify ownership" defaultValue={report?.private_details ?? ""}/></label>{!guest && <label className="report-field" htmlFor="photo"><span className="report-label">{report?.photo_path ? "Replace photo" : "Add a photo"} <span className="optional">Optional</span></span><span className="photo-drop"><span className="photo-icon" aria-hidden="true">＋</span><strong>{photo ? photo.name : "Choose an image"}</strong><span>JPEG, PNG or WebP · up to 4 MiB</span><input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={event => { setPhoto(event.target.files?.[0] ?? null); setErrors(current => ({ ...current, photo: "" })); }} aria-invalid={Boolean(errors.photo)} aria-describedby="photo-help"/></span><span id="photo-help" className={errors.photo ? "field-error" : "report-hint"}>{errors.photo || "Existing photo stays if no replacement is selected. Maximum 25 megapixels."}</span></label>}{!guest && preview && <img src={preview} alt="Selected report photo preview" className="report-preview"/>}</div></details>
+      <details className="report-section report-optional-details" aria-labelledby="contact-heading" open={Boolean(errors.private_details || errors.photo || errors.contact_method)}><summary>{heading("03", "Contact", guest ? "Required for guest reports." : "Your account contact is added automatically.", "contact-heading")}</summary><div className="report-fields">{guest ? <label className="report-field" htmlFor="contact_method"><span className="report-label">Contact email or phone <span aria-hidden="true">*</span></span><span className="report-hint">Station staff use this only to reach you about this report. It is never shown publicly.</span><input id="contact_method" name="contact_method" required maxLength={250} placeholder="you@example.com or 09xx xxx xxxx" defaultValue={report?.contact_method ?? ""} aria-invalid={Boolean(errors.contact_method)}/>{errors.contact_method && <span className="field-error">{errors.contact_method}</span>}</label> : <p className="account-contact">We’ll use your account phone number when available, otherwise your sign-in email. It stays private and is visible only to you and authorized station staff.</p>}<label className="report-field" htmlFor="private_details"><span className="report-label">Private identifying details <span className="optional">Optional</span></span><span className="report-hint">Only you, officers and admins can read this. Do not add passwords or identity documents.</span><textarea id="private_details" name="private_details" maxLength={3000} rows={3} placeholder="Details that can help verify ownership" defaultValue={report?.private_details ?? ""}/></label>{!guest && <label className="report-field" htmlFor="photo"><span className="report-label">{report?.photo_path ? "Replace photo" : "Add a photo"} <span className="optional">Optional</span></span><span className="photo-drop"><span className="photo-icon" aria-hidden="true">＋</span><strong>{photo ? photo.name : "Choose an image"}</strong><span>JPEG, PNG or WebP · up to 4 MiB</span><input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" onChange={event => { setPhoto(event.target.files?.[0] ?? null); clearError("photo"); }} aria-invalid={Boolean(errors.photo)} aria-describedby="photo-help"/></span><span id="photo-help" className={errors.photo ? "field-error" : "report-hint"}>{errors.photo || "Existing photo stays if no replacement is selected. Maximum 25 megapixels."}</span></label>}{!guest && preview && <img src={preview} alt="Selected report photo preview" className="report-preview"/>}</div></details>
 
-      <div className="report-submit"><div><strong>{report ? "Ready to save changes?" : "Ready to submit?"}</strong></div><div><Link className="text-link" href={report ? `/items/${report.id}` : guest ? "/stations" : "/my"}>Cancel</Link><button className="button" disabled={pending}>{pending ? "Saving…" : report ? "Save changes" : "Submit report"}</button></div></div>
+      <div className="report-submit"><div><strong>{report ? "Ready to save changes?" : "Ready to submit?"}</strong></div><div><Link className="text-link" href={report ? `/items/${report.id}` : guest ? "/items" : "/my"}>Cancel</Link><button className="button" disabled={pending}>{pending ? "Saving…" : report ? "Save changes" : "Submit report"}</button></div></div>
     </form>
   </div>;
 }

@@ -9,12 +9,14 @@ const explore = [["/", "Home", "home"], ["/items", "Browse items", "list"], ["/s
 const account = [["/my", "My reports", "archive"], ["/claims", "My claims", "key"], ["/account", "Account settings", "shield"]] as const;
 
 // Desktop-only navigation. The mobile shell uses ResidentTabBar and the top bar instead.
-export default function ResidentSidebar({ signedIn, footer }: { signedIn: boolean; footer: ReactNode }) {
+export default function ResidentSidebar({ signedIn, role, footer }: { signedIn: boolean; role?: string | null; footer: ReactNode }) {
   const pathname = usePathname();
   const active = (href: string) => pathname === href || (href === "/items" && pathname.startsWith("/items/")) || (href === "/report" && pathname.startsWith("/report"));
-  const item = ([href, label, icon]: (typeof explore)[number] | (typeof account)[number]) => (
+  const item = ([href, label, icon]: readonly [string, string, Parameters<typeof Icon>[0]["name"]]) => (
     <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}><Icon name={icon} size={18}/><span>{label}</span></Link>
   );
+  const isStaff = role === "officer" || role === "admin";
+  const isAdmin = role === "admin";
   return <aside className="app-sidebar" aria-label="Site navigation">
     <Link href="/" className="brand"><span className="brand-icon"><Icon name="mark"/></span><span className="brand-name">Find<span>IT</span></span></Link>
     <div className="sidebar-report">
@@ -29,6 +31,11 @@ export default function ResidentSidebar({ signedIn, footer }: { signedIn: boolea
     {signedIn && <nav aria-label="Your account">
       <p className="sidebar-group-label">Your account</p>
       {account.map(item)}
+    </nav>}
+    {isStaff && <nav aria-label="Workspaces">
+      <p className="sidebar-group-label">Workspaces</p>
+      {item(["/security", "Station operations", "shield"])}
+      {isAdmin && item(["/manager", "Admin console", "chart"])}
     </nav>}
     <div className="sidebar-footer">{footer}</div>
   </aside>;

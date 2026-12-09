@@ -26,7 +26,7 @@ export async function authenticate(form: FormData) {
   const nextPath = portal ? null : afterAuthReportPath(form.get("next"));
   const email = register ? login : await resolveLoginEmail(login);
   const fullName = String(form.get("full_name") ?? "").trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) return { error: "Enter a valid email or demo username and password." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) return { error: register ? "Enter a valid email and password." : "Enter a valid email or demo username and password." };
   if (register && (!fullName || fullName.length > 150 || password.length < 8)) return { error: "Enter your name (up to 150 characters) and a password of at least 8 characters." };
   const client = await createClient();
   let userId: string | undefined;

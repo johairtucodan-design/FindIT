@@ -7,14 +7,16 @@ import ResidentSidebar from "./resident-sidebar";
 import ResidentTabBar from "./resident-tab-bar";
 
 export default async function ResidentLayout({ children }: { children: React.ReactNode }) {
-  const { user } = await getViewer();
+  const { client, user } = await getViewer();
+  const profile = user ? (await client.from("profiles").select("role").eq("id", user.id).maybeSingle()).data : null;
+  const role = profile?.role ?? null;
   const accountAction = user
     ? <form action={signOut}><button className="button secondary sidebar-action">Sign out</button></form>
     : <Link href="/auth" className="button sidebar-action">Sign in <Icon name="arrow" size={16}/></Link>;
   return <>
     <InviteRedirect/>
     <div className="resident-frame">
-      <ResidentSidebar signedIn={!!user} footer={accountAction}/>
+      <ResidentSidebar signedIn={!!user} role={role} footer={accountAction}/>
       <div className="resident-column">
         <header className="app-topbar">
           <Link href="/" className="brand"><span className="brand-icon"><Icon name="mark"/></span><span className="brand-name">Find<span>IT</span></span></Link>

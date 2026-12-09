@@ -37,8 +37,8 @@ export default function DemoPhoto({ id, isDemo, credit = false, emptyState = fal
   if (!item) return emptyState ? <div className="detail-photo-empty"><span aria-hidden="true">⌕</span><strong>Example image not included</strong><p>Demo photos are representative illustrations, not pictures of actual reports.</p></div> : null;
   return <figure className={credit ? "my-5" : "demo-card-photo"}>
     <Image unoptimized src={`/demo/${item.file}.webp`} width={item.width} height={item.height} alt={item.alt} loading={credit ? "eager" : "lazy"}
-      className={`w-full rounded-lg bg-[var(--canvas)] object-contain ${credit ? "max-h-96" : "h-40"}`}/>
-    <figcaption className="muted mt-2 text-xs">{credit ? <>
+      className={`w-full rounded-lg bg-[var(--canvas)] object-contain ${credit ? "max-h-96" : "h-full"}`}/>
+    <figcaption className={credit ? "muted mt-2 text-xs" : "muted"}>{credit ? <>
       Representative example only; not evidence. <a className="text-link" href={`https://commons.wikimedia.org/wiki/File:${item.source}`}>{item.author}</a>, <a className="text-link" href={item.licenseUrl}>{item.license}</a>. Resized and converted to WebP.
     </> : "Representative example photo · not evidence"}</figcaption>
   </figure>;

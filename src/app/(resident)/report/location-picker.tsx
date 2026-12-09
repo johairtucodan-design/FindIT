@@ -52,8 +52,10 @@ export default function LocationPicker({ kind, stations, point, onPoint, preferr
 
   function place(next: Point) {
     onPoint(next);
-    const closest = nearestStation(next, stations);
-    if (closest) onPreferred(closest.station.id);
+    if (!preferredId) {
+      const closest = nearestStation(next, stations);
+      if (closest) onPreferred(closest.station.id);
+    }
   }
 
   async function search() {
@@ -106,6 +108,16 @@ export default function LocationPicker({ kind, stations, point, onPoint, preferr
     </div>
     <p className="pin-picker-hint" aria-live="polite">{point ? "✓ Location set. Move the map to adjust it." : `Move the map until the pin is where the item was ${kind === "found" ? "found" : "lost"}, or tap the spot.`}</p>
 
+    {kind === "found" && !nearest && selected && <div className="nearest-station" aria-live="polite">
+      <p className="eyebrow">Selected station</p>
+      <strong>{selected.name.value}</strong>
+      <p className="muted">{selected.address.value ?? "Address not published"}</p>
+      {selected.phone.value?.[0] && <p className="muted">{selected.phone.value[0]}</p>}
+      <div className="nearest-station-actions">
+        <button className="text-link" type="button" onClick={() => onPreferred("")}>Don’t use a station</button>
+      </div>
+    </div>}
+
     {kind === "found" && nearest && <div className="nearest-station" aria-live="polite">
       <p className="eyebrow">Closest station · {nearest.km.toFixed(1)} km</p>
       <strong>{nearest.station.name.value}</strong>
@@ -122,7 +134,7 @@ export default function LocationPicker({ kind, stations, point, onPoint, preferr
 
     {kind === "found" && selected && selected.coordinates.value && point && <div className="route-panel" aria-live="polite">
       <div className="route-modes" role="group" aria-label="Route mode">
-        {(["foot", "car"] as const).map(option => <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)}>{travelModeLabel(option)}</button>)}
+        {(["foot", "car"] as const).map(option => <button key={option} type="button" aria-pressed={mode === option} onClick={() => { setMode(option); setRoute(null); setRouteError(""); }}>{travelModeLabel(option)}</button>)}
       </div>
       {route ? <p><strong>{formatTravelTime(route.duration_seconds)}</strong> · {formatRouteDistance(route.distance_meters)} to {selected.name.value}</p>
         : <p className="muted pin-picker-note">Show the route from this pin to {selected.name.value}. The pin is sent to the route service only when you tap this.</p>}
